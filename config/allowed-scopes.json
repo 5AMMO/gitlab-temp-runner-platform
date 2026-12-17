@@ -1,0 +1,7 @@
+{
+  "_comment": "Authoritative allow-list of projects/groups that may receive a temporary runner. Changes require a merge request approved by CODEOWNERS. The provisioning service account must hold the required role on every entry. Orchestrator reads this file to build the request-form drop-down.",
+  "scopes": [
+    { "type": "project", "id": 11111, "path": "example-group/example-project", "note": "<PLACEHOLDER - replace with real project id/path>" },
+    { "type": "group",   "id": 22222, "path": "example-group/team-a",          "note": "<PLACEHOLDER - replace with real group id/path>" }
+  ]
+}

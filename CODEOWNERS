@@ -1,0 +1,10 @@
+# GitLab CODEOWNERS - enable "Code owner approval" on the protected default branch
+# (Settings > Repository > Branch rules > main > Require approval from code owners).
+# Replace the placeholder group with your platform team.
+
+*                              @<PLATFORM-GROUP>/platform-maintainers
+/.gitlab-ci.yml                @<PLATFORM-GROUP>/platform-maintainers @<SECURITY-GROUP>/security
+/ci/                           @<PLATFORM-GROUP>/platform-maintainers @<SECURITY-GROUP>/security
+/scripts/                      @<PLATFORM-GROUP>/platform-maintainers @<SECURITY-GROUP>/security
+/terraform/                    @<PLATFORM-GROUP>/platform-maintainers
+/config/allowed-scopes.json    @<PLATFORM-GROUP>/platform-maintainers @<SECURITY-GROUP>/security

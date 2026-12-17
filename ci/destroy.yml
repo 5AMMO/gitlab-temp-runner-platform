@@ -1,0 +1,20 @@
+# Reusable destroy job. Included by the main pipeline (user/admin requested deletion) and by the
+# generated child pipeline of the expiry scan (one job per expired / stuck deployment).
+
+.destroy-job:
+  extends: .lifecycle-job
+  stage: destroy
+  timeout: 45m
+  retry:
+    max: 2
+    when:
+      - script_failure
+      - runner_system_failure
+  script:
+    - bash scripts/pipeline/destroy.sh
+
+destroy:deployment:
+  extends: .destroy-job
+  resource_group: tmp-runner-$DEPLOYMENT_ID
+  rules:
+    - !reference [.rules-destroy, rules]

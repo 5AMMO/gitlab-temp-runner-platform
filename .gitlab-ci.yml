@@ -1,0 +1,46 @@
+# =============================================================================
+# Temporary GitLab Runner platform - lifecycle pipeline
+#
+# Every job that touches infrastructure carries the tag `tf-lifecycle`, which only the
+# PERMANENT runner has (see ci/common.yml). Temporary runners can never pick these jobs up:
+# their tags are validated against reserved prefixes by scripts/glrunner.py.
+#
+# Pipeline entry points
+#   trigger  ACTION=apply    DEPLOYMENT_ID SCOPE_TYPE SCOPE_ID RUNNER_TAGS ...   (Aria Orchestrator)
+#   trigger  ACTION=destroy  DEPLOYMENT_ID REQUESTER DESTROY_REASON=user|admin  (Aria Orchestrator)
+#   schedule SCHEDULE_KIND=expiry                                               (hourly)
+#   web      ACTION=apply|destroy|expire   (break-glass, protected ref only)
+#   merge_request_event / push to default branch -> validation only
+# =============================================================================
+
+include:
+  - local: ci/common.yml
+  - local: ci/validate.yml
+  - local: ci/provision.yml
+  - local: ci/destroy.yml
+  - local: ci/expire.yml
+
+variables:
+  PIPELINE_NAME: "platform validation"
+
+workflow:
+  name: "$PIPELINE_NAME"
+  rules:
+    # Never allow debug tracing: it would print every variable, including secrets.
+    - if: '$CI_DEBUG_TRACE == "true" || $CI_DEBUG_SERVICES == "true"'
+      when: never
+    # Lifecycle requests are only honoured on protected refs (protected CI variables live there).
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CI_COMMIT_REF_PROTECTED == "true" && $ACTION == "apply" && $DEPLOYMENT_ID'
+      variables:
+        PIPELINE_NAME: "apply $DEPLOYMENT_ID ($REQUESTER)"
+    - if: '$CI_PIPELINE_SOURCE == "trigger" && $CI_COMMIT_REF_PROTECTED == "true" && $ACTION == "destroy" && $DEPLOYMENT_ID'
+      variables:
+        PIPELINE_NAME: "destroy $DEPLOYMENT_ID ($DESTROY_REASON)"
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND == "expiry"'
+      variables:
+        PIPELINE_NAME: "expiry scan"
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_REF_PROTECTED == "true" && $ACTION =~ /^(apply|destroy|expire)$/'
+      variables:
+        PIPELINE_NAME: "manual $ACTION $DEPLOYMENT_ID"
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

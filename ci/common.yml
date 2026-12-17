@@ -1,0 +1,41 @@
+stages:
+  - validate
+  - register
+  - plan
+  - apply
+  - rollback
+  - destroy
+  - expire
+  - expire-run
+  - housekeeping
+
+# Base for EVERY job that runs a script. `tf-lifecycle` is the tag of the permanent runner.
+# Do not give any temporary runner this tag - glrunner.py rejects reserved tag prefixes.
+.lifecycle-job:
+  tags:
+    - tf-lifecycle
+  interruptible: false
+  timeout: 30m
+  variables:
+    GIT_DEPTH: "20"
+    GIT_CLEAN_FLAGS: "-ffdx"     # wipes .ci-ssh/ and any leftovers from earlier jobs
+    FF_SCRIPT_SECTIONS: "false"
+  artifacts:
+    when: always
+    paths:
+      - audit/
+    expire_in: 1 year            # audit JSON contains no secrets (record snapshot only)
+
+# Rule fragments -------------------------------------------------------------
+.rules-apply:
+  rules:
+    - if: '($CI_PIPELINE_SOURCE == "trigger" || $CI_PIPELINE_SOURCE == "web") && $CI_COMMIT_REF_PROTECTED == "true" && $ACTION == "apply"'
+
+.rules-destroy:
+  rules:
+    - if: '($CI_PIPELINE_SOURCE == "trigger" || $CI_PIPELINE_SOURCE == "web") && $CI_COMMIT_REF_PROTECTED == "true" && $ACTION == "destroy"'
+
+.rules-expire:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" && $SCHEDULE_KIND == "expiry"'
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_REF_PROTECTED == "true" && $ACTION == "expire"'

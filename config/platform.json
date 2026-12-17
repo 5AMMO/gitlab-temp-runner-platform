@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "environment_prefix": "tmp-runner/",
+  "lifetime_days_default": 30,
+  "lifetime_days_max": 30,
+  "max_active_deployments": 20,
+  "max_tags": 8,
+  "tag_regex": "^[a-z0-9][a-z0-9._-]{0,30}$",
+  "reserved_tag_prefixes": ["tf-lifecycle", "lifecycle", "permanent", "platform"],
+  "provisioning_timeout_minutes": 90,
+  "destroying_timeout_minutes": 120,
+  "max_destroys_per_scan": 20,
+  "registry_retention_days": 90,
+  "default_max_job_timeout_seconds": 3600
+}

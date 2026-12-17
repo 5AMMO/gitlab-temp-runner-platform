@@ -1,0 +1,41 @@
+# ACTION=apply flow: register -> plan -> apply   (+ rollback when anything fails)
+# resource_group serialises every job that touches the same deployment id.
+
+register:open:
+  extends: .lifecycle-job
+  stage: register
+  resource_group: tmp-runner-$DEPLOYMENT_ID
+  script:
+    - bash scripts/pipeline/open-record.sh
+  rules:
+    - !reference [.rules-apply, rules]
+
+plan:terraform:
+  extends: .lifecycle-job
+  stage: plan
+  resource_group: tmp-runner-$DEPLOYMENT_ID
+  script:
+    - bash scripts/pipeline/plan.sh
+  rules:
+    - !reference [.rules-apply, rules]
+
+apply:terraform:
+  extends: .lifecycle-job
+  stage: apply
+  resource_group: tmp-runner-$DEPLOYMENT_ID
+  timeout: 20m
+  script:
+    - bash scripts/pipeline/apply.sh
+  rules:
+    - !reference [.rules-apply, rules]
+
+rollback:terraform:
+  extends: .lifecycle-job
+  stage: rollback
+  resource_group: tmp-runner-$DEPLOYMENT_ID
+  timeout: 45m
+  script:
+    - bash scripts/pipeline/rollback.sh
+  rules:
+    - if: '($CI_PIPELINE_SOURCE == "trigger" || $CI_PIPELINE_SOURCE == "web") && $CI_COMMIT_REF_PROTECTED == "true" && $ACTION == "apply"'
+      when: on_failure

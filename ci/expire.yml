@@ -1,0 +1,41 @@
+# Scheduled pipeline (hourly):  Build > Pipeline schedules  -> cron "7 * * * *", UTC,
+# target branch main, variable SCHEDULE_KIND=expiry, owner = the platform service account.
+
+expire:scan:
+  extends: .lifecycle-job
+  stage: expire
+  resource_group: tmp-runner-expiry-scan
+  script:
+    - bash scripts/pipeline/scan-expired.sh
+  artifacts:
+    when: always
+    paths:
+      - generated/children.yml
+      - audit/
+    expire_in: 1 week
+  rules:
+    - !reference [.rules-expire, rules]
+
+# One child pipeline, one destroy job per deployment. strategy: depend => this pipeline fails when
+# any destroy fails, which triggers GitLab's pipeline-failure notifications.
+expire:run:
+  stage: expire-run
+  needs:
+    - expire:scan
+  trigger:
+    include:
+      - artifact: generated/children.yml
+        job: expire:scan
+    strategy: depend
+  rules:
+    - !reference [.rules-expire, rules]
+
+expire:housekeeping:
+  extends: .lifecycle-job
+  stage: housekeeping
+  resource_group: tmp-runner-housekeeping
+  needs: []
+  script:
+    - bash scripts/pipeline/housekeeping.sh
+  rules:
+    - !reference [.rules-expire, rules]
